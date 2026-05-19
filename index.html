@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>PSMF Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* ====== Theme tokens ====== */
+  :root {
+    --bg: #0A0A0A;
+    --bg-card: #0F0F0F;
+    --bg-elevated: #161616;
+    --bg-elevated-2: #1A1A1A;
+    --bg-elevated-3: #1F1F1F;
+    --border: #1A1A1A;
+    --border-strong: #2A2A2A;
+    --text: #F5F5F5;
+    --text-2: #E0E0E0;
+    --text-3: #888;
+    --text-4: #666;
+    --text-5: #555;
+    --text-6: #444;
+    --text-7: #333;
+    --accent: #FF5722;
+    --accent-tint-8: rgba(255, 87, 34, 0.08);
+    --accent-tint-10: rgba(255, 87, 34, 0.10);
+    --accent-tint-15: rgba(255, 87, 34, 0.15);
+    --accent-tint-25: rgba(255, 87, 34, 0.25);
+    --accent-tint-40: rgba(255, 87, 34, 0.40);
+    --success: #10B981;
+    --success-tint-40: rgba(16, 185, 129, 0.40);
+    --warning: #F59E0B;
+    --yellow: #EAB308;
+    --danger: #EF4444;
+    --bar-overlay: rgba(10, 10, 10, 0.95);
+  }
+  [data-theme="light"] {
+    --bg: #FAFAFA;
+    --bg-card: #FFFFFF;
+    --bg-elevated: #F0F0F0;
+    --bg-elevated-2: #E8E8E8;
+    --bg-elevated-3: #E0E0E0;
+    --border: #E5E5E5;
+    --border-strong: #D4D4D4;
+    --text: #0A0A0A;
+    --text-2: #1F1F1F;
+    --text-3: #6B6B6B;
+    --text-4: #888;
+    --text-5: #9A9A9A;
+    --text-6: #B0B0B0;
+    --text-7: #C8C8C8;
+    --accent: #E64A19;
+    --accent-tint-8: rgba(230, 74, 25, 0.08);
+    --accent-tint-10: rgba(230, 74, 25, 0.12);
+    --accent-tint-15: rgba(230, 74, 25, 0.18);
+    --accent-tint-25: rgba(230, 74, 25, 0.28);
+    --accent-tint-40: rgba(230, 74, 25, 0.45);
+    --success: #059669;
+    --success-tint-40: rgba(5, 150, 105, 0.45);
+    --warning: #D97706;
+    --yellow: #CA8A04;
+    --danger: #DC2626;
+    --bar-overlay: rgba(250, 250, 250, 0.95);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "JetBrains Mono", monospace;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease;
+  }
+  body {
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .app {
+    max-width: 28rem;
+    margin: 0 auto;
+    padding-bottom: 3rem;
+  }
+  button {
+    font-family: inherit;
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .display { font-family: "Bebas Neue", sans-serif; letter-spacing: 0.02em; }
+
+  /* ====== Sticky macro bar ====== */
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--bar-overlay);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: calc(env(safe-area-inset-top) + 0.5rem) 1.25rem 0.875rem;
+  }
+  .bar-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+  .bar-left { display: flex; align-items: center; gap: 0.5rem; }
+  .bar-right { display: flex; align-items: center; gap: 0.875rem; }
+  .label {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--text-3);
+    text-transform: uppercase;
+  }
+  .cal-readout {
+    font-size: 10px;
+    color: var(--text-4);
+    letter-spacing: 0.05em;
+  }
+  .cal-readout .num {
+    color: var(--text);
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 600;
+  }
+  .theme-toggle {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-strong);
+    color: var(--text-3);
+    background: var(--bg-card);
+    transition: all 0.2s ease;
+  }
+  .theme-toggle:active { background: var(--bg-elevated); }
+  .theme-toggle svg { width: 14px; height: 14px; }
+
+  .macros { display: flex; gap: 1rem; }
+  .macro { flex: 1; min-width: 0; }
+  .macro-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.125rem;
+  }
+  .macro-label { font-size: 8px; letter-spacing: 0.2em; color: var(--text-4); }
+  .macro-goal { font-size: 8px; color: var(--text-6); letter-spacing: 0.05em; }
+  .macro-value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    margin-bottom: 0.375rem;
+    line-height: 1;
+  }
+  .macro-num { font-family: "Bebas Neue", sans-serif; font-size: 1.5rem; transition: color 0.3s ease; }
+  .macro-unit { font-size: 9px; color: var(--text-4); }
+  .macro-track {
+    height: 3px;
+    background: var(--bg-elevated);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .macro-fill { height: 100%; transition: width 0.4s ease, background-color 0.3s ease; border-radius: 999px; }
+
+  /* ====== Day selector ====== */
+  .day-selector {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.375rem;
+    padding: 1.25rem 1.25rem 1rem;
+  }
+  .day-btn {
+    position: relative;
+    padding: 0.75rem 0;
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.05em;
+    background: var(--bg-elevated);
+    color: var(--text-4);
+    transition: all 0.2s ease;
+  }
+  .day-btn.active {
+    background: var(--accent);
+    color: #000;
+  }
+  [data-theme="light"] .day-btn.active { color: #fff; }
+  .day-btn.complete {
+    background: var(--bg-elevated-3);
+    color: var(--success);
+    border: 1px solid var(--success-tint-40);
+  }
+  .day-btn.complete .dot {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    width: 4px;
+    height: 4px;
+    background: var(--success);
+    border-radius: 999px;
+  }
+
+  /* ====== Meal bank ====== */
+  .bank { padding: 0 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+  .cat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+  .cat-head {
+    padding: 0.75rem 1rem 0.5rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--text-3);
+    font-weight: 700;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s ease;
+    cursor: pointer;
+    user-select: none;
+  }
+  .item:last-child { border-bottom: none; }
+  .item.has-count { background: var(--accent-tint-8); }
+  .item:active { background: var(--bg-elevated); }
+  .item.has-count:active { background: var(--accent-tint-15); }
+  .item-info { flex: 1; min-width: 0; }
+  .item-name { font-size: 0.875rem; color: var(--text-2); margin-bottom: 0.125rem; }
+  .item.has-count .item-name { color: var(--text); }
+  .item-meta { font-size: 10px; color: var(--text-4); letter-spacing: 0.02em; }
+  .item-meta .dot-sep { color: var(--text-7); margin: 0 0.375rem; }
+  .item-meta .macro-bit { color: var(--text-3); }
+  .item-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex-shrink: 0;
+  }
+  .minus-btn {
+    width: 32px;
+    height: 32px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--text-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .minus-btn:active { background: var(--bg-elevated-3); }
+  .count-badge {
+    min-width: 28px;
+    text-align: center;
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 1rem;
+    color: var(--accent);
+    letter-spacing: 0.02em;
+  }
+  .add-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-elevated-2);
+    color: var(--text-4);
+    border: 1px solid var(--border-strong);
+    transition: all 0.15s ease;
+  }
+  .item.has-count .add-btn {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+  }
+  [data-theme="light"] .item.has-count .add-btn { color: #fff; }
+
+  /* ====== Hydration / Stack ====== */
+  .stack-section {
+    margin: 1.5rem 1.25rem;
+    padding: 1rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+  .stack-title {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--text-3);
+    margin-bottom: 1.25rem;
+  }
+  .counter { margin-bottom: 1.25rem; }
+  .counter:last-of-type { margin-bottom: 1rem; }
+  .counter-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+  .counter-labels { display: flex; align-items: baseline; gap: 0.5rem; }
+  .counter-sublabel { font-size: 9px; letter-spacing: 0.2em; color: var(--text-6); }
+  .counter-value { font-size: 0.875rem; }
+  .counter-value .now { color: var(--accent); }
+  .counter-value .sep { color: var(--text-6); }
+  .counter-controls { display: flex; align-items: center; gap: 0.5rem; }
+  .counter-btn {
+    width: 44px;
+    height: 36px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--text-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .counter-btn.plus { color: var(--text); }
+  .counter-btn:active { background: var(--bg-elevated-3); }
+  .counter-track {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-elevated);
+    position: relative;
+    overflow: hidden;
+  }
+  .counter-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform-origin: left center;
+    transition: transform 0.3s ease;
+  }
+  .supplements {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.375rem;
+  }
+  .sup {
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-3);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+  .sup.on {
+    border-color: var(--accent);
+    background: var(--accent-tint-10);
+    color: var(--text);
+  }
+  .sup-check {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .sup.on .sup-check {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .sup-check svg { width: 12px; height: 12px; color: #000; }
+  [data-theme="light"] .sup.on .sup-check svg { color: #fff; }
+  .sup-label { font-size: 10px; letter-spacing: 0.15em; font-weight: 500; }
+
+  /* ====== Reset + Footer ====== */
+  .reset-wrap { padding: 0 1.25rem; margin-bottom: 0.5rem; }
+  .reset-btn {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    color: var(--text-5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+  }
+  .reset-btn:active { background: var(--bg-elevated); }
+  .reset-btn svg { width: 12px; height: 12px; }
+  .footer {
+    padding: 1.5rem 1.25rem 0;
+    text-align: center;
+    font-size: 8px;
+    letter-spacing: 0.35em;
+    color: var(--text-7);
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="app">
+  <!-- Sticky Macro Bar -->
+  <div class="bar">
+    <div class="bar-top">
+      <div class="bar-left">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+        </svg>
+        <span class="label" id="day-pill">PSMF · DAY 01/05</span>
+      </div>
+      <div class="bar-right">
+        <span class="cal-readout"><span class="num" id="cal-total">0</span> CAL</span>
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+          <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- icon injected -->
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="macros">
+      <div class="macro">
+        <div class="macro-head">
+          <span class="macro-label">PROTEIN</span>
+          <span class="macro-goal">≥185</span>
+        </div>
+        <div class="macro-value">
+          <span class="macro-num" id="p-num">0</span>
+          <span class="macro-unit">G</span>
+        </div>
+        <div class="macro-track"><div class="macro-fill" id="p-fill"></div></div>
+      </div>
+      <div class="macro">
+        <div class="macro-head">
+          <span class="macro-label">FAT</span>
+          <span class="macro-goal">≤30</span>
+        </div>
+        <div class="macro-value">
+          <span class="macro-num" id="f-num">0</span>
+          <span class="macro-unit">G</span>
+        </div>
+        <div class="macro-track"><div class="macro-fill" id="f-fill"></div></div>
+      </div>
+      <div class="macro">
+        <div class="macro-head">
+          <span class="macro-label">CARBS</span>
+          <span class="macro-goal">≤30</span>
+        </div>
+        <div class="macro-value">
+          <span class="macro-num" id="c-num">0</span>
+          <span class="macro-unit">G</span>
+        </div>
+        <div class="macro-track"><div class="macro-fill" id="c-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day Selector -->
+  <div class="day-selector" id="day-selector"></div>
+
+  <!-- Meal Bank -->
+  <div class="bank" id="bank"></div>
+
+  <!-- Stack Section -->
+  <div class="stack-section">
+    <div class="stack-title">HYDRATION + STACK</div>
+    <div class="counter">
+      <div class="counter-head">
+        <div class="counter-labels">
+          <span class="label" style="font-size:10px;">WATER</span>
+          <span class="counter-sublabel">LITERS</span>
+        </div>
+        <div class="counter-value">
+          <span class="now" id="water-now">00</span><span class="sep"> / 04</span>
+        </div>
+      </div>
+      <div class="counter-controls">
+        <button class="counter-btn" data-action="water-minus" aria-label="Decrease water">−</button>
+        <div class="counter-track"><div class="counter-fill" id="water-fill" style="transform:scaleX(0)"></div></div>
+        <button class="counter-btn plus" data-action="water-plus" aria-label="Increase water">+</button>
+      </div>
+    </div>
+    <div class="counter">
+      <div class="counter-head">
+        <div class="counter-labels">
+          <span class="label" style="font-size:10px;">ELECTROLYTES</span>
+          <span class="counter-sublabel">SERVINGS</span>
+        </div>
+        <div class="counter-value">
+          <span class="now" id="elec-now">00</span><span class="sep"> / 02</span>
+        </div>
+      </div>
+      <div class="counter-controls">
+        <button class="counter-btn" data-action="elec-minus" aria-label="Decrease electrolytes">−</button>
+        <div class="counter-track"><div class="counter-fill" id="elec-fill" style="transform:scaleX(0)"></div></div>
+        <button class="counter-btn plus" data-action="elec-plus" aria-label="Increase electrolytes">+</button>
+      </div>
+    </div>
+    <div class="supplements">
+      <button class="sup" data-sup="multi" id="sup-multi">
+        <span class="sup-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span class="sup-label">MULTIVITAMIN</span>
+      </button>
+      <button class="sup" data-sup="fishoil" id="sup-fishoil">
+        <span class="sup-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span class="sup-label">FISH OIL</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Reset -->
+  <div class="reset-wrap">
+    <button class="reset-btn" id="reset-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      <span id="reset-label">RESET DAY 01</span>
+    </button>
+  </div>
+
+  <div class="footer">
+    SALT AGGRESSIVELY<br />
+    HYDRATE RELENTLESSLY<br />
+    TRUST THE PROCESS
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const STORAGE_KEY = "psmf-tracker-v4";
+const THEME_KEY = "psmf-theme";
+const GOALS = { protein: 185, fat: 30, carbs: 30 };
+
+// ====== Meal Bank ======
+const MEAL_BANK = [
+  { category: "DAIRY", items: [
+    { id: "greek-yogurt-4oz",     name: "Greek yogurt",      qty: "4 oz · thick, skim milk",     cal: 65,  p: 9,   f: 1,   c: 4 },
+    { id: "cottage-cheese-q-cup", name: "Cottage cheese",    qty: "1/4 cup",                     cal: 60,  p: 7,   f: 3,   c: 3 },
+  ]},
+  { category: "PROTEIN", items: [
+    { id: "whey-scoop",           name: "Whey protein",      qty: "1 scoop · ON Gold Standard",  cal: 120, p: 24,  f: 1.5, c: 4 },
+    { id: "chicken-breast",       name: "Chicken breast",    qty: "1 breast · ~6 oz cooked",     cal: 280, p: 53,  f: 6,   c: 0 },
+    { id: "whole-egg",            name: "Whole egg",         qty: "1 · fried",                   cal: 70,  p: 6,   f: 5,   c: 0 },
+    { id: "boiled-egg",           name: "Boiled egg",        qty: "1",                           cal: 70,  p: 6,   f: 5,   c: 0 },
+    { id: "white-fish-fillet",    name: "White fish fillet", qty: "1 fillet · ~5 oz cod/tilapia",cal: 138, p: 29,  f: 1,   c: 0 },
+  ]},
+  { category: "SUPPORT", items: [
+    { id: "butter-half-tsp",      name: "Butter",            qty: "1/2 tsp · for pan",           cal: 18,  p: 0,   f: 2,   c: 0 },
+    { id: "greens-1c",            name: "Greens",            qty: "1 cup · spinach or broccoli", cal: 15,  p: 1,   f: 0,   c: 2 },
+  ]},
+  { category: "ZERO-CAL", items: [
+    { id: "creatine",             name: "Creatine",          qty: "5g",                          cal: 0,   p: 0,   f: 0,   c: 0 },
+    { id: "salt-water",           name: "Salt water",        qty: "8 oz + 1/4 tsp salt",         cal: 0,   p: 0,   f: 0,   c: 0 },
+    { id: "coke-zero",            name: "Coke Zero",         qty: "1 can",                       cal: 0,   p: 0,   f: 0,   c: 0 },
+    { id: "electrolyte",          name: "Electrolyte drink", qty: "1 packet · 0 cal",            cal: 0,   p: 0,   f: 0,   c: 0 },
+    { id: "metamucil",            name: "Metamucil",         qty: "1 tsp · sugar-free",          cal: 5,   p: 0,   f: 0,   c: 4 },
+    { id: "sparkling",            name: "Sparkling water",   qty: "12 oz",                       cal: 0,   p: 0,   f: 0,   c: 0 },
+  ]},
+];
+
+const ALL_IDS = MEAL_BANK.flatMap(c => c.items.map(i => i.id));
+const ITEM_LOOKUP = Object.fromEntries(MEAL_BANK.flatMap(c => c.items.map(i => [i.id, i])));
+
+// ====== State ======
+const makeDay = () => ({
+  log: Object.fromEntries(ALL_IDS.map(id => [id, 0])),
+  water: 0,
+  electrolytes: 0,
+  supplements: { multi: false, fishoil: false },
+});
+let state = {
+  currentDay: 1,
+  days: { 1: makeDay(), 2: makeDay(), 3: makeDay(), 4: makeDay(), 5: makeDay() },
+};
+
+// ====== Storage ======
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // Migration safety
+      for (const k of Object.keys(parsed.days)) {
+        for (const id of ALL_IDS) {
+          if (!(id in parsed.days[k].log)) parsed.days[k].log[id] = 0;
+        }
+      }
+      state = parsed;
+    }
+  } catch (e) { /* first run */ }
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { console.error("save failed", e); }
+}
+
+// ====== Theme ======
+function loadTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+  const theme = saved || (prefersLight ? "light" : "dark");
+  document.body.dataset.theme = theme;
+  return theme;
+}
+function toggleTheme() {
+  const current = document.body.dataset.theme;
+  const next = current === "dark" ? "light" : "dark";
+  document.body.dataset.theme = next;
+  localStorage.setItem(THEME_KEY, next);
+  renderThemeIcon(next);
+}
+const SUN_ICON = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
+const MOON_ICON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+function renderThemeIcon(theme) {
+  const el = document.getElementById("theme-icon");
+  el.innerHTML = theme === "dark" ? SUN_ICON : MOON_ICON;
+}
+
+// ====== Calculations ======
+const r1 = (n) => Math.round(n * 10) / 10;
+function calcTotals(log) {
+  return ALL_IDS.reduce((acc, id) => {
+    const count = log[id] || 0;
+    if (count > 0) {
+      const it = ITEM_LOOKUP[id];
+      acc.cal += it.cal * count;
+      acc.p += it.p * count;
+      acc.f += it.f * count;
+      acc.c += it.c * count;
+    }
+    return acc;
+  }, { cal: 0, p: 0, f: 0, c: 0 });
+}
+function isDayGoalMet(d) {
+  const t = calcTotals(d.log);
+  return t.cal > 0 && t.p >= GOALS.protein && t.f <= GOALS.fat && t.c <= GOALS.carbs;
+}
+function proteinColor(current, goal) {
+  if (current === 0) return "var(--text-7)";
+  const pct = (current / goal) * 100;
+  if (pct >= 100) return "var(--success)";
+  if (pct >= 85)  return "var(--yellow)";
+  if (pct >= 50)  return "var(--warning)";
+  return "var(--danger)";
+}
+function limitColor(current, goal) {
+  if (current === 0) return "var(--success)";
+  const pct = (current / goal) * 100;
+  if (pct > 100) return "var(--danger)";
+  if (pct >= 85) return "var(--warning)";
+  if (pct >= 70) return "var(--yellow)";
+  return "var(--success)";
+}
+
+// ====== Renderers ======
+function renderBar() {
+  const day = state.days[state.currentDay];
+  const t = calcTotals(day.log);
+
+  const pad = String(state.currentDay).padStart(2, "0");
+  document.getElementById("day-pill").textContent = `PSMF · DAY ${pad}/05`;
+  document.getElementById("cal-total").textContent = Math.round(t.cal);
+
+  const pColor = proteinColor(t.p, GOALS.protein);
+  const fColor = limitColor(t.f, GOALS.fat);
+  const cColor = limitColor(t.c, GOALS.carbs);
+
+  const pNum = document.getElementById("p-num");
+  pNum.textContent = r1(t.p);
+  pNum.style.color = pColor;
+  const pFill = document.getElementById("p-fill");
+  pFill.style.width = Math.min(100, (t.p / GOALS.protein) * 100) + "%";
+  pFill.style.background = pColor;
+
+  const fNum = document.getElementById("f-num");
+  fNum.textContent = r1(t.f);
+  fNum.style.color = fColor;
+  const fFill = document.getElementById("f-fill");
+  fFill.style.width = Math.min(100, (t.f / GOALS.fat) * 100) + "%";
+  fFill.style.background = fColor;
+
+  const cNum = document.getElementById("c-num");
+  cNum.textContent = r1(t.c);
+  cNum.style.color = cColor;
+  const cFill = document.getElementById("c-fill");
+  cFill.style.width = Math.min(100, (t.c / GOALS.carbs) * 100) + "%";
+  cFill.style.background = cColor;
+}
+
+function renderDaySelector() {
+  const wrap = document.getElementById("day-selector");
+  wrap.innerHTML = "";
+  for (let d = 1; d <= 5; d++) {
+    const isActive = state.currentDay === d;
+    const complete = isDayGoalMet(state.days[d]);
+    const btn = document.createElement("button");
+    btn.className = "day-btn" + (isActive ? " active" : "") + (complete && !isActive ? " complete" : "");
+    btn.textContent = "D" + d;
+    if (complete && !isActive) {
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      btn.appendChild(dot);
+    }
+    btn.addEventListener("click", () => {
+      state.currentDay = d;
+      save();
+      renderAll();
+    });
+    wrap.appendChild(btn);
+  }
+}
+
+function renderBank() {
+  const wrap = document.getElementById("bank");
+  wrap.innerHTML = "";
+  const day = state.days[state.currentDay];
+
+  MEAL_BANK.forEach(cat => {
+    const catEl = document.createElement("div");
+    catEl.className = "cat";
+
+    const head = document.createElement("div");
+    head.className = "cat-head";
+    head.textContent = cat.category;
+    catEl.appendChild(head);
+
+    cat.items.forEach(item => {
+      const count = day.log[item.id] || 0;
+      const row = document.createElement("div");
+      row.className = "item" + (count > 0 ? " has-count" : "");
+      row.setAttribute("role", "button");
+      row.setAttribute("tabindex", "0");
+
+      const info = document.createElement("div");
+      info.className = "item-info";
+
+      const name = document.createElement("div");
+      name.className = "item-name";
+      name.textContent = item.name;
+      info.appendChild(name);
+
+      const meta = document.createElement("div");
+      meta.className = "item-meta";
+      let metaHTML = `<span>${item.qty}</span><span class="dot-sep">·</span><span class="macro-bit">${item.cal} cal</span>`;
+      if (item.p > 0) metaHTML += `<span class="dot-sep">·</span><span class="macro-bit">${item.p}P</span>`;
+      if (item.f > 0) metaHTML += `<span class="dot-sep">·</span><span class="macro-bit">${item.f}F</span>`;
+      if (item.c > 0) metaHTML += `<span class="dot-sep">·</span><span class="macro-bit">${item.c}C</span>`;
+      meta.innerHTML = metaHTML;
+      info.appendChild(meta);
+
+      row.appendChild(info);
+
+      const actions = document.createElement("div");
+      actions.className = "item-actions";
+
+      if (count > 0) {
+        const minus = document.createElement("button");
+        minus.className = "minus-btn";
+        minus.setAttribute("aria-label", "Remove one serving of " + item.name);
+        minus.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+        minus.addEventListener("click", (e) => {
+          e.stopPropagation();
+          day.log[item.id] = Math.max(0, count - 1);
+          save();
+          renderAll();
+        });
+        actions.appendChild(minus);
+
+        const badge = document.createElement("div");
+        badge.className = "count-badge";
+        badge.textContent = "×" + count;
+        actions.appendChild(badge);
+      }
+
+      const add = document.createElement("div");
+      add.className = "add-btn";
+      add.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+      actions.appendChild(add);
+
+      row.appendChild(actions);
+
+      const addServing = () => {
+        day.log[item.id] = (day.log[item.id] || 0) + 1;
+        save();
+        renderAll();
+      };
+      row.addEventListener("click", addServing);
+      row.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          addServing();
+        }
+      });
+
+      catEl.appendChild(row);
+    });
+
+    wrap.appendChild(catEl);
+  });
+}
+
+function renderStack() {
+  const day = state.days[state.currentDay];
+
+  document.getElementById("water-now").textContent = String(day.water).padStart(2, "0");
+  document.getElementById("water-fill").style.transform = `scaleX(${Math.min(1, day.water / 4)})`;
+
+  document.getElementById("elec-now").textContent = String(day.electrolytes).padStart(2, "0");
+  document.getElementById("elec-fill").style.transform = `scaleX(${Math.min(1, day.electrolytes / 2)})`;
+
+  const multi = document.getElementById("sup-multi");
+  const fish = document.getElementById("sup-fishoil");
+  multi.classList.toggle("on", day.supplements.multi);
+  fish.classList.toggle("on", day.supplements.fishoil);
+}
+
+function renderReset() {
+  document.getElementById("reset-label").textContent = "RESET DAY " + String(state.currentDay).padStart(2, "0");
+}
+
+function renderAll() {
+  renderBar();
+  renderDaySelector();
+  renderBank();
+  renderStack();
+  renderReset();
+}
+
+// ====== Event handlers ======
+function bindEvents() {
+  document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
+
+  document.querySelectorAll("[data-action]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const day = state.days[state.currentDay];
+      const action = btn.dataset.action;
+      if (action === "water-plus")  day.water = Math.min(8, day.water + 1);
+      if (action === "water-minus") day.water = Math.max(0, day.water - 1);
+      if (action === "elec-plus")   day.electrolytes = Math.min(4, day.electrolytes + 1);
+      if (action === "elec-minus")  day.electrolytes = Math.max(0, day.electrolytes - 1);
+      save();
+      renderStack();
+    });
+  });
+
+  document.querySelectorAll("[data-sup]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const sup = btn.dataset.sup;
+      const day = state.days[state.currentDay];
+      day.supplements[sup] = !day.supplements[sup];
+      save();
+      renderStack();
+    });
+  });
+
+  document.getElementById("reset-btn").addEventListener("click", () => {
+    if (!confirm("Reset Day " + state.currentDay + "? All entries will be cleared.")) return;
+    state.days[state.currentDay] = makeDay();
+    save();
+    renderAll();
+  });
+}
+
+// ====== Init ======
+function init() {
+  load();
+  const theme = loadTheme();
+  renderThemeIcon(theme);
+  bindEvents();
+  renderAll();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
